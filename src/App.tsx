@@ -33,6 +33,8 @@ import { Sidebar } from './components/Sidebar';
 import { BackupModal } from './components/BackupModal';
 import { ReceiptModal } from './components/ReceiptModal';
 import { StoreInfoModal } from './components/StoreInfoModal';
+import { AdminLoginView } from './components/AdminLoginView';
+import { getAdminUsername } from './services/auth';
 
 // Views
 import { DashboardView } from './components/Dashboard/DashboardView';
@@ -46,6 +48,10 @@ export default function App() {
   // State Initialization
   const [currentModule, setCurrentModule] = useState<ModuleType>('dashboard');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  // Admin session held in React memory only (locks automatically on refresh/close)
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [adminUsername, setAdminUsername] = useState<string>(() => getAdminUsername() || '');
 
   // Modals
   const [backupModalOpen, setBackupModalOpen] = useState(false);
@@ -216,6 +222,30 @@ export default function App() {
     saveBusinessInfo(info);
   };
 
+  const handleAuthenticated = (username: string) => {
+    setAdminUsername(username);
+    setIsAuthenticated(true);
+  };
+
+  const handleLogout = () => {
+    setIsAuthenticated(false);
+    setSidebarOpen(false);
+    setBackupModalOpen(false);
+    setStoreInfoModalOpen(false);
+    setReceiptModalOpen(false);
+  };
+
+  if (!isAuthenticated) {
+    return (
+      <AdminLoginView
+        businessInfo={businessInfo}
+        uiPrefs={uiPrefs}
+        onUpdateUIPrefs={handleUpdateUIPrefs}
+        onAuthenticated={handleAuthenticated}
+      />
+    );
+  }
+
   return (
     <div
       className={`min-h-screen relative flex flex-col text-slate-800 dark:text-slate-100 isolate transition-colors duration-200 ${
@@ -258,6 +288,8 @@ export default function App() {
         sidebarOpen={sidebarOpen}
         uiPrefs={uiPrefs}
         onUpdateUIPrefs={handleUpdateUIPrefs}
+        adminUsername={adminUsername}
+        onLogout={handleLogout}
       />
 
       <div className="flex-1 max-w-7xl w-full mx-auto flex">
@@ -348,6 +380,8 @@ export default function App() {
         businessInfo={businessInfo}
         onUpdateBusinessInfo={handleUpdateBusinessInfo}
         onDataResetOrImported={reloadAllFromStorage}
+        adminUsername={adminUsername}
+        onAdminUsernameChanged={(nextName) => setAdminUsername(nextName)}
       />
 
       <StoreInfoModal

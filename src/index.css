@@ -117,7 +117,8 @@
   html.dark :is(.bg-rose-50, .bg-rose-50\/60, .bg-rose-50\/70, .bg-rose-50\/80):not(.keep-light):not(.keep-light *):not(.print-container):not(.print-container *) {
     background-color: rgba(244, 63, 94, 0.14);
   }
-  html.dark :is(.bg-rose-100, .bg-rose-200):not(.keep-light):not(.keep-light *):not(.print-container):not(.print-container *) {
+  html.dark :is(.bg-rose-100, .bg-rose-200):not(.keep-light):not(.keep-light *):not(.print-container):not(.print-container *),
+  html.dark .hover\:bg-rose-100:hover:not(.keep-light):not(.keep-light *):not(.print-container):not(.print-container *) {
     background-color: rgba(244, 63, 94, 0.24);
   }
 

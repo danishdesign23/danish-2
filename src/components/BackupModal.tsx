@@ -8,10 +8,13 @@ import {
   AlertTriangle, 
   FileJson, 
   Building,
-  Save
+  Save,
+  ShieldCheck,
+  KeyRound
 } from 'lucide-react';
 import { BusinessInfo } from '../types';
 import { exportBackupData, importBackupData, resetToDefault } from '../services/storage';
+import { changeAdminCredentials } from '../services/auth';
 
 interface BackupModalProps {
   isOpen: boolean;
@@ -19,6 +22,8 @@ interface BackupModalProps {
   businessInfo: BusinessInfo;
   onUpdateBusinessInfo: (info: BusinessInfo) => void;
   onDataResetOrImported: () => void;
+  adminUsername?: string;
+  onAdminUsernameChanged?: (username: string) => void;
 }
 
 export const BackupModal: React.FC<BackupModalProps> = ({
@@ -27,14 +32,23 @@ export const BackupModal: React.FC<BackupModalProps> = ({
   businessInfo,
   onUpdateBusinessInfo,
   onDataResetOrImported,
+  adminUsername = '',
+  onAdminUsernameChanged,
 }) => {
-  const [activeTab, setActiveTab] = useState<'backup' | 'profile'>('backup');
+  const [activeTab, setActiveTab] = useState<'backup' | 'profile' | 'security'>('backup');
   const [statusMessage, setStatusMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Profile Form state
   const [formData, setFormData] = useState<BusinessInfo>({ ...businessInfo });
+
+  // Security Form state
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newAdminUsername, setNewAdminUsername] = useState(adminUsername);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+  const [isUpdatingAuth, setIsUpdatingAuth] = useState(false);
 
   if (!isOpen) return null;
 
@@ -95,6 +109,48 @@ export const BackupModal: React.FC<BackupModalProps> = ({
     setTimeout(() => setStatusMessage(null), 3000);
   };
 
+  const handleUpdateAdminAuth = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newPassword !== confirmNewPassword) {
+      setStatusMessage({
+        text: 'Konfirmasi password baru tidak cocok.',
+        type: 'error',
+      });
+      return;
+    }
+
+    setIsUpdatingAuth(true);
+    try {
+      const targetUser = newAdminUsername.trim() || adminUsername;
+      const result = await changeAdminCredentials(currentPassword, targetUser, newPassword);
+      if (result.success) {
+        setStatusMessage({
+          text: result.message,
+          type: 'success',
+        });
+        setCurrentPassword('');
+        setNewPassword('');
+        setConfirmNewPassword('');
+        if (result.username && onAdminUsernameChanged) {
+          onAdminUsernameChanged(result.username);
+        }
+      } else {
+        setStatusMessage({
+          text: result.message,
+          type: 'error',
+        });
+      }
+    } catch {
+      setStatusMessage({
+        text: 'Gagal memperbarui kredensial admin.',
+        type: 'error',
+      });
+    } finally {
+      setIsUpdatingAuth(false);
+      setTimeout(() => setStatusMessage(null), 4000);
+    }
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
       <div className="bg-white w-full max-w-xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
@@ -118,28 +174,42 @@ export const BackupModal: React.FC<BackupModalProps> = ({
         </div>
 
         {/* Tab Selection */}
-        <div className="flex border-b border-slate-200 px-6 pt-2 bg-white">
+        <div className="flex overflow-x-auto border-b border-slate-200 px-6 pt-2 bg-white">
           <button
             onClick={() => setActiveTab('backup')}
-            className={`py-3 px-4 text-sm font-semibold border-b-2 flex items-center gap-2 transition-colors ${
+            className={`py-3 px-4 text-xs sm:text-sm font-semibold border-b-2 flex items-center gap-2 whitespace-nowrap transition-colors ${
               activeTab === 'backup'
                 ? 'border-indigo-600 text-indigo-600'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
             <Download className="w-4 h-4" />
-            Backup &amp; Restore JSON
+            Backup &amp; Restore
           </button>
           <button
             onClick={() => setActiveTab('profile')}
-            className={`py-3 px-4 text-sm font-semibold border-b-2 flex items-center gap-2 transition-colors ${
+            className={`py-3 px-4 text-xs sm:text-sm font-semibold border-b-2 flex items-center gap-2 whitespace-nowrap transition-colors ${
               activeTab === 'profile'
                 ? 'border-indigo-600 text-indigo-600'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
             <Building className="w-4 h-4" />
-            Identitas Toko &amp; Rekening
+            Identitas Toko
+          </button>
+          <button
+            onClick={() => {
+              setNewAdminUsername(adminUsername);
+              setActiveTab('security');
+            }}
+            className={`py-3 px-4 text-xs sm:text-sm font-semibold border-b-2 flex items-center gap-2 whitespace-nowrap transition-colors ${
+              activeTab === 'security'
+                ? 'border-indigo-600 text-indigo-600'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            <ShieldCheck className="w-4 h-4" />
+            Keamanan Admin
           </button>
         </div>
 
@@ -248,7 +318,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
                 </div>
               </div>
             </div>
-          ) : (
+          ) : activeTab === 'profile' ? (
             <form onSubmit={handleSaveProfile} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -379,6 +449,90 @@ export const BackupModal: React.FC<BackupModalProps> = ({
                 >
                   <Save className="w-4 h-4" />
                   Simpan Perubahan
+                </button>
+              </div>
+            </form>
+          ) : (
+            <form onSubmit={handleUpdateAdminAuth} className="space-y-4">
+              <div className="p-3.5 rounded-xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-900 flex items-start gap-2.5">
+                <KeyRound className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
+                <span>
+                  Ubah username atau password admin yang digunakan untuk masuk ke pembukuan. Verifikasi password saat ini diperlukan untuk menyimpan perubahan.
+                </span>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Password Saat Ini
+                </label>
+                <input
+                  type="password"
+                  autoComplete="current-password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                  placeholder="Masukkan password admin saat ini"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Username Admin Baru
+                </label>
+                <input
+                  type="text"
+                  autoComplete="username"
+                  value={newAdminUsername}
+                  onChange={(e) => setNewAdminUsername(e.target.value)}
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                  placeholder="Minimal 3 karakter"
+                  minLength={3}
+                  required
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Password Baru
+                  </label>
+                  <input
+                    type="password"
+                    autoComplete="new-password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                    placeholder="Minimal 6 karakter"
+                    minLength={6}
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Konfirmasi Password Baru
+                  </label>
+                  <input
+                    type="password"
+                    autoComplete="new-password"
+                    value={confirmNewPassword}
+                    onChange={(e) => setConfirmNewPassword(e.target.value)}
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                    placeholder="Ulangi password baru"
+                    minLength={6}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="pt-2 flex justify-end">
+                <button
+                  type="submit"
+                  disabled={isUpdatingAuth}
+                  className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white rounded-lg text-xs font-semibold shadow-xs cursor-pointer"
+                >
+                  <Save className="w-4 h-4" />
+                  {isUpdatingAuth ? 'Menyimpan...' : 'Perbarui Kredensial Admin'}
                 </button>
               </div>
             </form>

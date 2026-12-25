@@ -149,3 +149,13 @@ export interface SalesTargetConfig {
   monthlyTargetRevenue: number;
   monthlyTargetOrders: number;
 }
+
+// Local Admin Authentication Record (stored as salted PBKDF2 hash, never plaintext)
+export interface AdminAuthRecord {
+  username: string;
+  saltHex: string;
+  hashHex: string;
+  iterations: number;
+  createdAt: string;
+  updatedAt: string;
+}

@@ -7,7 +7,8 @@ import {
   MapPin,
   Info,
   Sun,
-  Moon
+  Moon,
+  LogOut
 } from 'lucide-react';
 import { BusinessInfo, UIPreferences } from '../types';
 
@@ -19,6 +20,8 @@ interface HeaderProps {
   sidebarOpen: boolean;
   uiPrefs: UIPreferences;
   onUpdateUIPrefs: (prefs: UIPreferences) => void;
+  adminUsername?: string;
+  onLogout?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -29,6 +32,8 @@ export const Header: React.FC<HeaderProps> = ({
   sidebarOpen,
   uiPrefs,
   onUpdateUIPrefs,
+  adminUsername,
+  onLogout,
 }) => {
   const isDark = uiPrefs.theme === 'dark';
 
@@ -131,12 +136,25 @@ export const Header: React.FC<HeaderProps> = ({
 
             <button
               onClick={onOpenBackup}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 rounded-lg shadow-sm shadow-indigo-200 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 rounded-lg shadow-sm shadow-indigo-200 transition-colors cursor-pointer"
               title="Backup, Restore & Reset Data"
             >
               <Database className="w-4 h-4" />
               <span className="hidden sm:inline">Backup &amp; Reset</span>
             </button>
+
+            {onLogout && (
+              <button
+                type="button"
+                onClick={onLogout}
+                aria-label="Keluar dari sesi admin"
+                title={adminUsername ? `Keluar (${adminUsername})` : 'Keluar / Kunci Aplikasi'}
+                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition-colors shadow-2xs cursor-pointer"
+              >
+                <LogOut className="w-4 h-4 text-rose-600" />
+                <span className="hidden md:inline">Keluar</span>
+              </button>
+            )}
           </div>
         </div>
       </div>
