@@ -123,8 +123,9 @@ export interface AppDataBackup {
   fixedCosts: FixedCostItem[];
 }
 
-// UI Preferences (Background toggle, opacity, high contrast)
+// UI Preferences (Theme Terang/Gelap & Latar Belakang)
 export interface UIPreferences {
+  theme: 'light' | 'dark';
   bgEnabled: boolean;
   bgOpacity: number; // 0.1 to 0.9, default 0.5
   highContrast: boolean;

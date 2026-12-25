@@ -316,7 +316,7 @@ Mohon konfirmasi bukti transfer jika sudah melakukan pembayaran. Terima kasih ba
           </div>
           <button
             onClick={handleOpenAddModal}
-            className="mt-3 w-full py-2 px-3 bg-white text-indigo-700 hover:bg-indigo-50 font-bold text-xs rounded-lg transition-colors flex items-center justify-center gap-1.5 shadow-2xs"
+            className="keep-light mt-3 w-full py-2 px-3 bg-white text-indigo-700 hover:bg-indigo-50 font-bold text-xs rounded-lg transition-colors flex items-center justify-center gap-1.5 shadow-2xs"
           >
             <Plus className="w-4 h-4" />
             Tambah Transaksi Order

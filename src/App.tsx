@@ -93,6 +93,12 @@ export default function App() {
     saveUIPreferences(prefs);
   };
 
+  const isDark = uiPrefs.theme === 'dark';
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', isDark);
+  }, [isDark]);
+
   // Reload all states from localStorage (e.g., after backup import or reset)
   const reloadAllFromStorage = () => {
     setBusinessInfo(getBusinessInfo());
@@ -212,7 +218,7 @@ export default function App() {
 
   return (
     <div
-      className={`min-h-screen relative flex flex-col text-slate-800 isolate ${
+      className={`min-h-screen relative flex flex-col text-slate-800 dark:text-slate-100 isolate transition-colors duration-200 ${
         uiPrefs.highContrast ? 'contrast-105 saturate-110' : ''
       }`}
     >
@@ -223,16 +229,24 @@ export default function App() {
             className="fixed inset-0 -z-10 bg-cover bg-center bg-no-repeat bg-fixed pointer-events-none no-print transition-opacity duration-300"
             style={{
               backgroundImage: "url('/assets/aistudio/astrobotdirector_4274003b_31553aae.jpg')",
-              opacity: uiPrefs.bgOpacity,
+              opacity: isDark ? Math.min(uiPrefs.bgOpacity, 0.35) : uiPrefs.bgOpacity,
             }}
           />
-          <div className="fixed inset-0 -z-10 bg-slate-900/5 pointer-events-none no-print" />
+          <div
+            className={`fixed inset-0 -z-10 pointer-events-none no-print transition-colors duration-300 ${
+              isDark ? 'bg-slate-950/70' : 'bg-slate-900/5'
+            }`}
+          />
         </>
       )}
 
       {/* Fallback solid background when background is off */}
       {!uiPrefs.bgEnabled && (
-        <div className="fixed inset-0 -z-10 bg-slate-50 pointer-events-none no-print" />
+        <div
+          className={`fixed inset-0 -z-10 pointer-events-none no-print transition-colors duration-300 ${
+            isDark ? 'bg-slate-950' : 'bg-slate-50'
+          }`}
+        />
       )}
 
       {/* Top Header */}
@@ -270,6 +284,7 @@ export default function App() {
               onNavigate={(mod) => setCurrentModule(mod)}
               onOpenNewOrder={() => setCurrentModule('orders')}
               onOpenReceipt={handlePrintOrder}
+              theme={uiPrefs.theme}
             />
           )}
 

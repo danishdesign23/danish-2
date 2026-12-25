@@ -100,7 +100,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {/* Header on Mobile */}
           <div className="flex items-center justify-between pb-4 mb-4 border-b border-slate-100 lg:hidden">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-white p-0.5 border border-slate-200 shadow-2xs flex items-center justify-center overflow-hidden shrink-0">
+              <div className="keep-light w-8 h-8 rounded-lg bg-white p-0.5 border border-slate-200 shadow-2xs flex items-center justify-center overflow-hidden shrink-0">
                 <img 
                   src="/assets/aistudio/logo_danish_printcopy_3e230949.png" 
                   alt="Logo Danish Printcopy" 

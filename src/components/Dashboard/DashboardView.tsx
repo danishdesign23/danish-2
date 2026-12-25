@@ -48,6 +48,7 @@ interface DashboardViewProps {
   onNavigate: (module: ModuleType) => void;
   onOpenNewOrder: () => void;
   onOpenReceipt: (order: OrderItem) => void;
+  theme?: 'light' | 'dark';
 }
 
 type PeriodFilter = 'today' | 'week' | 'month' | 'custom' | 'all';
@@ -61,6 +62,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onNavigate,
   onOpenNewOrder,
   onOpenReceipt,
+  theme = 'light',
 }) => {
   // Period filter
   const [period, setPeriod] = useState<PeriodFilter>('month');
@@ -307,6 +309,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       expenseData = displayMonths.map((m) => monthlyStats.map[m]?.expense || 0);
     }
 
+    const isDark = theme === 'dark';
+    const textColor = isDark ? '#cbd5e1' : '#475569';
+    const gridColor = isDark ? 'rgba(148, 163, 184, 0.16)' : '#f1f5f9';
+
     const ctx = barChartRef.current.getContext('2d');
     if (ctx) {
       barChartInstance.current = new Chart(ctx, {
@@ -318,7 +324,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               label: chartMode === 'daily' ? 'Pendapatan Harian (Rp)' : 'Omset Bulanan (Rp)',
               data: incomeData,
               backgroundColor: 'rgba(79, 70, 229, 0.85)',
-              borderColor: '#4338ca',
+              borderColor: isDark ? '#818cf8' : '#4338ca',
               borderWidth: 1,
               borderRadius: 6,
             },
@@ -326,7 +332,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               label: chartMode === 'daily' ? 'Pengeluaran/HPP (Rp)' : 'Beban & HPP Bulanan (Rp)',
               data: expenseData,
               backgroundColor: 'rgba(239, 68, 68, 0.8)',
-              borderColor: '#b91c1c',
+              borderColor: isDark ? '#f87171' : '#b91c1c',
               borderWidth: 1,
               borderRadius: 6,
             },
@@ -339,6 +345,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             legend: {
               position: 'top',
               labels: {
+                color: textColor,
                 boxWidth: 12,
                 font: { family: "'Plus Jakarta Sans', sans-serif", size: 11 },
               },
@@ -356,14 +363,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             y: {
               beginAtZero: true,
               ticks: {
+                color: textColor,
                 callback: (val) => `${Number(val) / 1000}k`,
                 font: { size: 10 },
               },
-              grid: { color: '#f1f5f9' },
+              grid: { color: gridColor },
             },
             x: {
               grid: { display: false },
-              ticks: { font: { size: 10 } },
+              ticks: { color: textColor, font: { size: 10 } },
             },
           },
         },
@@ -375,7 +383,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         barChartInstance.current.destroy();
       }
     };
-  }, [filteredOrders, filteredCashflow, filteredHPP, chartMode, monthlyStats]);
+  }, [filteredOrders, filteredCashflow, filteredHPP, chartMode, monthlyStats, theme]);
 
   // Doughnut Chart for Income Breakdown
   useEffect(() => {
@@ -390,6 +398,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       .filter((c) => c.category === 'Cash FC' || c.category === 'Debit FC')
       .reduce((sum, c) => sum + c.amount, 0);
 
+    const isDark = theme === 'dark';
+    const legendColor = isDark ? '#cbd5e1' : '#475569';
+
     const ctx = pieChartRef.current.getContext('2d');
     if (ctx) {
       pieChartInstance.current = new Chart(ctx, {
@@ -402,7 +413,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               backgroundColor: ['#4f46e5', '#10b981'],
               hoverOffset: 4,
               borderWidth: 2,
-              borderColor: '#ffffff',
+              borderColor: isDark ? '#1e293b' : '#ffffff',
             },
           ],
         },
@@ -414,6 +425,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             legend: {
               position: 'bottom',
               labels: {
+                color: legendColor,
                 boxWidth: 12,
                 font: { family: "'Plus Jakarta Sans', sans-serif", size: 11 },
               },
@@ -436,7 +448,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         pieChartInstance.current.destroy();
       }
     };
-  }, [filteredOrders, filteredCashflow]);
+  }, [filteredOrders, filteredCashflow, theme]);
 
   return (
     <div className="space-y-6">

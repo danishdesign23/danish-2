@@ -1,13 +1,13 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { 
-  Building2, 
   Database, 
   Menu, 
   Phone, 
   CreditCard,
   MapPin,
   Info,
-  SlidersHorizontal
+  Sun,
+  Moon
 } from 'lucide-react';
 import { BusinessInfo, UIPreferences } from '../types';
 
@@ -30,7 +30,15 @@ export const Header: React.FC<HeaderProps> = ({
   uiPrefs,
   onUpdateUIPrefs,
 }) => {
-  const [showThemeMenu, setShowThemeMenu] = useState(false);
+  const isDark = uiPrefs.theme === 'dark';
+
+  const handleToggleTheme = () => {
+    onUpdateUIPrefs({
+      ...uiPrefs,
+      theme: isDark ? 'light' : 'dark',
+    });
+  };
+
   return (
     <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs transition-all no-print">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -46,7 +54,7 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
 
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-white p-1 border border-slate-200/80 shadow-md shadow-slate-200/60 flex items-center justify-center overflow-hidden shrink-0">
+              <div className="keep-light w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-white p-1 border border-slate-200/80 shadow-md shadow-slate-200/60 flex items-center justify-center overflow-hidden shrink-0">
                 <img 
                   src="/assets/aistudio/logo_danish_printcopy_3e230949.png" 
                   alt="Logo Danish Printcopy" 
@@ -89,141 +97,28 @@ export const Header: React.FC<HeaderProps> = ({
 
           {/* Right Action Buttons */}
           <div className="flex items-center gap-2 sm:gap-3">
-            {/* Theme & Background Toggle Popover */}
-            <div className="relative">
-              <button
-                onClick={() => setShowThemeMenu(!showThemeMenu)}
-                className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs font-semibold rounded-lg border transition-all shadow-2xs ${
-                  uiPrefs.bgEnabled
-                    ? 'bg-indigo-50 border-indigo-200 text-indigo-700 hover:bg-indigo-100'
-                    : 'bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200'
-                }`}
-                title="Pengaturan Latar Belakang &amp; Kontras"
-              >
-                <SlidersHorizontal className="w-3.5 h-3.5 text-indigo-600" />
-                <span className="hidden sm:inline">Tema &amp; Latar</span>
-                {uiPrefs.bgEnabled && (
-                  <span className="w-2 h-2 rounded-full bg-indigo-600 animate-pulse hidden sm:inline-block" />
-                )}
-              </button>
-
-              {/* Popover Menu */}
-              {showThemeMenu && (
-                <>
-                  <div
-                    onClick={() => setShowThemeMenu(false)}
-                    className="fixed inset-0 z-40"
-                  />
-                  <div className="absolute right-0 mt-2 w-72 bg-white rounded-xl shadow-xl border border-slate-200 p-4 z-50 space-y-3.5 text-xs">
-                    <div className="flex items-center justify-between pb-2 border-b border-slate-100 font-bold text-slate-800">
-                      <span>Pengaturan Tampilan</span>
-                      <button
-                        onClick={() => setShowThemeMenu(false)}
-                        className="text-slate-400 hover:text-slate-600"
-                      >
-                        ✕
-                      </button>
-                    </div>
-
-                    {/* Toggle Latar Belakang */}
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <span className="font-semibold text-slate-800 block">Latar Belakang Gambar</span>
-                        <span className="text-[10px] text-slate-400">Tampilkan foto Astro Bot</span>
-                      </div>
-                      <button
-                        onClick={() =>
-                          onUpdateUIPrefs({
-                            ...uiPrefs,
-                            bgEnabled: !uiPrefs.bgEnabled,
-                          })
-                        }
-                        className={`w-11 h-6 flex items-center rounded-full p-1 transition-colors duration-200 ease-in-out ${
-                          uiPrefs.bgEnabled ? 'bg-indigo-600' : 'bg-slate-300'
-                        }`}
-                      >
-                        <div
-                          className={`bg-white w-4 h-4 rounded-full shadow-md transform transition-transform duration-200 ease-in-out ${
-                            uiPrefs.bgEnabled ? 'translate-x-5' : 'translate-x-0'
-                          }`}
-                        />
-                      </button>
-                    </div>
-
-                    {/* Opasitas Latar Belakang */}
-                    {uiPrefs.bgEnabled && (
-                      <div className="space-y-1.5 pt-1 border-t border-slate-100">
-                        <div className="flex justify-between items-center text-[11px]">
-                          <span className="text-slate-600">Transparansi Latar:</span>
-                          <span className="font-bold text-indigo-600 font-mono">
-                            {Math.round(uiPrefs.bgOpacity * 100)}%
-                          </span>
-                        </div>
-                        <input
-                          type="range"
-                          min="0.1"
-                          max="0.8"
-                          step="0.05"
-                          value={uiPrefs.bgOpacity}
-                          onChange={(e) =>
-                            onUpdateUIPrefs({
-                              ...uiPrefs,
-                              bgOpacity: parseFloat(e.target.value),
-                            })
-                          }
-                          className="w-full accent-indigo-600 cursor-pointer h-1.5 bg-slate-200 rounded-lg"
-                        />
-                        <div className="flex justify-between text-[9px] text-slate-400">
-                          <button
-                            onClick={() => onUpdateUIPrefs({ ...uiPrefs, bgOpacity: 0.25 })}
-                            className="hover:text-indigo-600 underline"
-                          >
-                            25% Halus
-                          </button>
-                          <button
-                            onClick={() => onUpdateUIPrefs({ ...uiPrefs, bgOpacity: 0.5 })}
-                            className="hover:text-indigo-600 underline"
-                          >
-                            50% Standar
-                          </button>
-                          <button
-                            onClick={() => onUpdateUIPrefs({ ...uiPrefs, bgOpacity: 0.75 })}
-                            className="hover:text-indigo-600 underline"
-                          >
-                            75% Jelas
-                          </button>
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Toggle Kontras Tinggi */}
-                    <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-                      <div>
-                        <span className="font-semibold text-slate-800 block">Mode Kontras Tinggi</span>
-                        <span className="text-[10px] text-slate-400">Garis batas &amp; bayangan pekat</span>
-                      </div>
-                      <button
-                        onClick={() =>
-                          onUpdateUIPrefs({
-                            ...uiPrefs,
-                            highContrast: !uiPrefs.highContrast,
-                          })
-                        }
-                        className={`w-11 h-6 flex items-center rounded-full p-1 transition-colors duration-200 ease-in-out ${
-                          uiPrefs.highContrast ? 'bg-indigo-600' : 'bg-slate-300'
-                        }`}
-                      >
-                        <div
-                          className={`bg-white w-4 h-4 rounded-full shadow-md transform transition-transform duration-200 ease-in-out ${
-                            uiPrefs.highContrast ? 'translate-x-5' : 'translate-x-0'
-                          }`}
-                        />
-                      </button>
-                    </div>
-                  </div>
-                </>
+            {/* Direct Light / Dark Mode Toggle Button */}
+            <button
+              type="button"
+              onClick={handleToggleTheme}
+              aria-label={isDark ? 'Ganti ke Mode Terang' : 'Ganti ke Mode Gelap'}
+              aria-pressed={isDark}
+              title={isDark ? 'Ganti ke Mode Terang' : 'Ganti ke Mode Gelap'}
+              className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg border transition-colors shadow-2xs cursor-pointer ${
+                isDark
+                  ? 'bg-slate-800 border-slate-600 text-amber-300 hover:bg-slate-700'
+                  : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+              }`}
+            >
+              {isDark ? (
+                <Sun className="w-4 h-4 text-amber-300" />
+              ) : (
+                <Moon className="w-4 h-4 text-indigo-600" />
               )}
-            </div>
+              <span className="hidden sm:inline">
+                {isDark ? 'Terang' : 'Gelap'}
+              </span>
+            </button>
 
             <button
               onClick={onOpenInfo}

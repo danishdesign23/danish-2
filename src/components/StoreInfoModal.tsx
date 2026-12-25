@@ -48,7 +48,7 @@ export const StoreInfoModal: React.FC<StoreInfoModalProps> = ({
           </button>
 
           <div className="flex items-center gap-3">
-            <div className="w-14 h-14 rounded-2xl bg-white p-1.5 shadow-md flex items-center justify-center shrink-0">
+            <div className="keep-light w-14 h-14 rounded-2xl bg-white p-1.5 shadow-md flex items-center justify-center shrink-0">
               <img 
                 src="/assets/aistudio/logo_danish_printcopy_3e230949.png" 
                 alt="Logo Danish Printcopy" 

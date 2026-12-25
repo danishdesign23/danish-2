@@ -189,19 +189,30 @@ export function resetToDefault(): void {
   localStorage.setItem(KEYS.INITIALIZED, 'true');
 }
 
-// UI Preferences (Latar Belakang & Mode Kontras)
+// UI Preferences (Tema Terang/Gelap & Latar Belakang)
 const UI_PREFS_KEY = 'dp_ui_preferences';
 export const DEFAULT_UI_PREFS = {
+  theme: 'light' as 'light' | 'dark',
   bgEnabled: true,
   bgOpacity: 0.5,
   highContrast: false,
 };
 
 export function getUIPreferences() {
-  return getItem(UI_PREFS_KEY, DEFAULT_UI_PREFS);
+  const saved = getItem(UI_PREFS_KEY, DEFAULT_UI_PREFS);
+  return {
+    ...DEFAULT_UI_PREFS,
+    ...saved,
+    theme: saved.theme === 'dark' ? ('dark' as const) : ('light' as const),
+  };
 }
 
-export function saveUIPreferences(prefs: { bgEnabled: boolean; bgOpacity: number; highContrast: boolean }) {
+export function saveUIPreferences(prefs: {
+  theme: 'light' | 'dark';
+  bgEnabled: boolean;
+  bgOpacity: number;
+  highContrast: boolean;
+}) {
   setItem(UI_PREFS_KEY, prefs);
 }
 
