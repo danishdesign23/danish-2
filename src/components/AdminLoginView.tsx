@@ -162,16 +162,28 @@ export const AdminLoginView: React.FC<AdminLoginViewProps> = ({
       {/* Main Login Card */}
       <div className="w-full max-w-md bg-white/95 backdrop-blur-md rounded-2xl border border-slate-200/90 shadow-2xl overflow-hidden">
         {/* Brand Header Banner */}
-        <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 px-6 py-7 text-white text-center relative">
-          <div className="keep-light w-16 h-16 mx-auto rounded-2xl bg-white p-1.5 shadow-lg border border-white/20 flex items-center justify-center overflow-hidden mb-3.5">
-            <img
-              src="/assets/aistudio/logo_danish_printcopy_3e230949.png"
-              alt="Logo Danish Printcopy"
-              className="w-full h-full object-contain"
-            />
+        <div
+          className="px-6 py-7 text-white text-center relative bg-cover bg-center bg-no-repeat overflow-hidden"
+          style={{
+            backgroundImage:
+              "url('/assets/aistudio/Screenshot_2026-12-22_at_21-00-25_80ecf657918558eeef8da3ee4cef326e4517d34e6c69d950.jpg__JPEG_Image_3840___2160_pixels____Scaled__44___fdb523d4.png')",
+          }}
+        >
+          <div
+            className="absolute inset-0 bg-gradient-to-b from-slate-950/30 via-slate-950/45 to-slate-950/75"
+            aria-hidden="true"
+          />
+          <div className="relative z-10">
+            <div className="keep-light w-16 h-16 mx-auto rounded-2xl bg-white p-1.5 shadow-lg border border-white/20 flex items-center justify-center overflow-hidden mb-3.5">
+              <img
+                src="/assets/aistudio/logo_danish_printcopy_3e230949.png"
+                alt="Logo Danish Printcopy"
+                className="w-full h-full object-contain"
+              />
+            </div>
+            <h1 className="text-xl font-bold tracking-tight text-white drop-shadow-sm">{businessInfo.name}</h1>
+            <p className="text-xs text-indigo-100/95 mt-1 drop-shadow-sm">{businessInfo.subtitle}</p>
           </div>
-          <h1 className="text-xl font-bold tracking-tight text-white">{businessInfo.name}</h1>
-          <p className="text-xs text-indigo-200/90 mt-1">{businessInfo.subtitle}</p>
         </div>
 
         {/* Form Body */}
@@ -332,9 +344,77 @@ export const AdminLoginView: React.FC<AdminLoginViewProps> = ({
               <MapPin className="w-3 h-3 text-indigo-500 shrink-0" />
               <span className="truncate">{businessInfo.address}</span>
             </div>
-            <div className="flex items-center justify-center gap-1.5">
-              <Phone className="w-3 h-3 text-emerald-500 shrink-0" />
-              <span>{businessInfo.phone1}</span>
+            <div className="flex flex-col items-center justify-center gap-0.5 leading-relaxed">
+              <div className="flex items-center justify-center gap-1.5">
+                <Phone className="w-3 h-3 text-emerald-500 shrink-0" />
+                <span>
+                  Telp./WA: {businessInfo.phone1}
+                  {businessInfo.phone2 ? ` / ${businessInfo.phone2}` : ''}
+                </span>
+              </div>
+              <div className="flex items-center justify-center flex-wrap gap-x-2 gap-y-1 mt-0.5">
+                {businessInfo.instagram === businessInfo.tiktok ? (
+                  <>
+                    <span className="inline-flex items-center gap-1" title="Instagram & TikTok">
+                      <svg
+                        viewBox="0 0 24 24"
+                        className="w-3.5 h-3.5 text-pink-500 shrink-0"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-label="Logo Instagram"
+                      >
+                        <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                        <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                        <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+                      </svg>
+                      <svg
+                        viewBox="0 0 24 24"
+                        className="w-3.5 h-3.5 text-slate-900 dark:text-white shrink-0"
+                        fill="currentColor"
+                        aria-label="Logo TikTok"
+                      >
+                        <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64c.29 0 .58.04.86.12V9.4a6.33 6.33 0 0 0-.86-.06A6.34 6.34 0 0 0 3.13 15.7a6.34 6.34 0 0 0 10.82 4.49 6.3 6.3 0 0 0 1.87-4.49V8.76a8.26 8.26 0 0 0 4.77 1.51V6.82a4.86 4.86 0 0 1-1-.13Z" />
+                      </svg>
+                      <span className="font-medium text-slate-600">{businessInfo.instagram}</span>
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className="inline-flex items-center gap-1" title="Instagram">
+                      <svg
+                        viewBox="0 0 24 24"
+                        className="w-3.5 h-3.5 text-pink-500 shrink-0"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-label="Logo Instagram"
+                      >
+                        <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                        <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                        <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+                      </svg>
+                      <span className="font-medium text-slate-600">{businessInfo.instagram}</span>
+                    </span>
+                    <span className="text-slate-300">|</span>
+                    <span className="inline-flex items-center gap-1" title="TikTok">
+                      <svg
+                        viewBox="0 0 24 24"
+                        className="w-3.5 h-3.5 text-slate-900 dark:text-white shrink-0"
+                        fill="currentColor"
+                        aria-label="Logo TikTok"
+                      >
+                        <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64c.29 0 .58.04.86.12V9.4a6.33 6.33 0 0 0-.86-.06A6.34 6.34 0 0 0 3.13 15.7a6.34 6.34 0 0 0 10.82 4.49 6.3 6.3 0 0 0 1.87-4.49V8.76a8.26 8.26 0 0 0 4.77 1.51V6.82a4.86 4.86 0 0 1-1-.13Z" />
+                      </svg>
+                      <span className="font-medium text-slate-600">{businessInfo.tiktok}</span>
+                    </span>
+                  </>
+                )}
+              </div>
             </div>
           </div>
         </div>

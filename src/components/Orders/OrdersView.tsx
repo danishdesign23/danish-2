@@ -18,7 +18,12 @@ import {
   Sparkles,
   Send,
   Copy,
-  Check
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  Rows3
 } from 'lucide-react';
 import { 
   OrderItem, 
@@ -53,6 +58,13 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
   const [filterProduction, setFilterProduction] = useState<string>('all');
   const [sortBy, setSortBy] = useState<'date-desc' | 'date-asc' | 'total-desc'>('date-desc');
   const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  // 1,000-row table & pagination state (virtual empty slots keep localStorage & KPIs clean)
+  const MAX_SHEET_ROWS = 1000;
+  const [sheetMode, setSheetMode] = useState<'sheet1000' | 'filled'>('sheet1000');
+  const [rowsPerPage, setRowsPerPage] = useState<number>(50);
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [jumpRowInput, setJumpRowInput] = useState<string>('');
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -258,6 +270,42 @@ Mohon konfirmasi bukti transfer jika sudah melakukan pembayaran. Terima kasih ba
       });
   }, [orders, orderTab, searchTerm, filterPayment, filterProduction, sortBy]);
 
+  // Pagination & 1,000-row virtual slot calculations
+  const hasActiveFilter =
+    orderTab === 'unpaid' ||
+    searchTerm.trim() !== '' ||
+    filterPayment !== 'all' ||
+    filterProduction !== 'all';
+
+  const isSheet1000Active = sheetMode === 'sheet1000' && !hasActiveFilter;
+  const totalDisplayRows = isSheet1000Active
+    ? Math.max(MAX_SHEET_ROWS, filteredOrders.length)
+    : filteredOrders.length;
+  const totalPages = Math.max(1, Math.ceil(totalDisplayRows / rowsPerPage));
+  const safeCurrentPage = Math.min(Math.max(1, currentPage), totalPages);
+  const startRowIndex = (safeCurrentPage - 1) * rowsPerPage;
+  const endRowIndex = Math.min(totalDisplayRows, startRowIndex + rowsPerPage);
+
+  const visibleSlots = useMemo(() => {
+    const slots: Array<{ rowNumber: number; order: OrderItem | null }> = [];
+    for (let i = startRowIndex; i < endRowIndex; i++) {
+      slots.push({
+        rowNumber: i + 1,
+        order: filteredOrders[i] ?? null,
+      });
+    }
+    return slots;
+  }, [filteredOrders, startRowIndex, endRowIndex]);
+
+  const handleJumpToRow = (e: React.FormEvent) => {
+    e.preventDefault();
+    const target = parseInt(jumpRowInput, 10);
+    if (isNaN(target) || target < 1) return;
+    const clamped = Math.min(target, totalDisplayRows || 1);
+    const targetPage = Math.ceil(clamped / rowsPerPage);
+    setCurrentPage(targetPage);
+  };
+
   // Summary Metrics
   const metrics = useMemo(() => {
     const totalRevenue = orders.reduce((acc, o) => acc + o.totalPrice, 0);
@@ -327,7 +375,10 @@ Mohon konfirmasi bukti transfer jika sudah melakukan pembayaran. Terima kasih ba
       {/* Tab Switcher: Semua Order vs Pelacakan Piutang Pelanggan */}
       <div className="flex border-b border-slate-200/90 gap-2 sm:gap-4 overflow-x-auto">
         <button
-          onClick={() => setOrderTab('all')}
+          onClick={() => {
+            setOrderTab('all');
+            setCurrentPage(1);
+          }}
           className={`pb-3 px-2 sm:px-3 text-xs sm:text-sm font-bold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap ${
             orderTab === 'all'
               ? 'border-indigo-600 text-indigo-700'
@@ -341,7 +392,10 @@ Mohon konfirmasi bukti transfer jika sudah melakukan pembayaran. Terima kasih ba
         </button>
 
         <button
-          onClick={() => setOrderTab('unpaid')}
+          onClick={() => {
+            setOrderTab('unpaid');
+            setCurrentPage(1);
+          }}
           className={`pb-3 px-2 sm:px-3 text-xs sm:text-sm font-bold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap ${
             orderTab === 'unpaid'
               ? 'border-rose-600 text-rose-700'
@@ -366,7 +420,10 @@ Mohon konfirmasi bukti transfer jika sudah melakukan pembayaran. Terima kasih ba
               type="text"
               placeholder="Cari nama pemesan, no. nota, no. WA, atau jenis produk..."
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e) => {
+                setSearchTerm(e.target.value);
+                setCurrentPage(1);
+              }}
               className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
             />
           </div>
@@ -375,7 +432,10 @@ Mohon konfirmasi bukti transfer jika sudah melakukan pembayaran. Terima kasih ba
           <div className="flex flex-wrap items-center gap-2">
             <select
               value={filterPayment}
-              onChange={(e) => setFilterPayment(e.target.value)}
+              onChange={(e) => {
+                setFilterPayment(e.target.value);
+                setCurrentPage(1);
+              }}
               className="px-3 py-2 text-xs border border-slate-300 rounded-lg bg-slate-50 text-slate-700 font-medium focus:ring-2 focus:ring-indigo-500"
             >
               <option value="all">Semua Status Bayar</option>
@@ -386,7 +446,10 @@ Mohon konfirmasi bukti transfer jika sudah melakukan pembayaran. Terima kasih ba
 
             <select
               value={filterProduction}
-              onChange={(e) => setFilterProduction(e.target.value)}
+              onChange={(e) => {
+                setFilterProduction(e.target.value);
+                setCurrentPage(1);
+              }}
               className="px-3 py-2 text-xs border border-slate-300 rounded-lg bg-slate-50 text-slate-700 font-medium focus:ring-2 focus:ring-indigo-500"
             >
               <option value="all">Semua Status Produksi</option>
@@ -409,20 +472,94 @@ Mohon konfirmasi bukti transfer jika sudah melakukan pembayaran. Terima kasih ba
         </div>
       </div>
 
-      {/* 18-Column Responsive Table */}
+      {/* 18-Column Responsive Table (up to 1,000 rows) */}
       <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
-        <div className="px-5 py-3 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between">
-          <div className="flex items-center gap-2">
+        <div className="px-4 sm:px-5 py-3 border-b border-slate-200 bg-slate-50/70 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             <h3 className="font-bold text-slate-800 text-sm">
-              Tabel Order Digital (18 Kolom Terintegrasi)
+              Tabel Order Digital (18 Kolom × {isSheet1000Active ? `${formatNumber(totalDisplayRows)} Baris` : `${filteredOrders.length} Terisi`})
             </h3>
             <span className="text-xs bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full font-semibold">
-              {filteredOrders.length} Order
+              {filteredOrders.length} Terisi
             </span>
+            {isSheet1000Active && (
+              <span className="text-[11px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-medium">
+                Kapasitas {formatNumber(MAX_SHEET_ROWS)} Baris
+              </span>
+            )}
           </div>
-          <p className="text-xs text-slate-400 hidden sm:block">
-            Geser horizontal untuk melihat 18 kolom lengkap
-          </p>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Toggle: Full 1,000-row sheet vs Filled only */}
+            <div className="inline-flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-[11px] font-semibold">
+              <button
+                type="button"
+                onClick={() => {
+                  setSheetMode('sheet1000');
+                  setCurrentPage(1);
+                }}
+                className={`px-2.5 py-1 rounded-md transition-colors flex items-center gap-1 cursor-pointer ${
+                  sheetMode === 'sheet1000'
+                    ? 'bg-white text-indigo-700 shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Rows3 className="w-3.5 h-3.5" />
+                <span>1–1.000 Baris</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSheetMode('filled');
+                  setCurrentPage(1);
+                }}
+                className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
+                  sheetMode === 'filled'
+                    ? 'bg-white text-indigo-700 shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Hanya Terisi
+              </button>
+            </div>
+
+            {/* Jump to Row Form */}
+            {totalDisplayRows > 0 && (
+              <form onSubmit={handleJumpToRow} className="inline-flex items-center gap-1 text-[11px]">
+                <input
+                  type="number"
+                  min={1}
+                  max={totalDisplayRows}
+                  value={jumpRowInput}
+                  onChange={(e) => setJumpRowInput(e.target.value)}
+                  placeholder={`No. 1-${totalDisplayRows}`}
+                  aria-label="Lompat ke nomor baris"
+                  className="w-24 px-2 py-1 text-[11px] font-mono border border-slate-300 rounded-md bg-white text-slate-700 focus:ring-2 focus:ring-indigo-500"
+                />
+                <button
+                  type="submit"
+                  className="px-2 py-1 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 rounded-md font-semibold cursor-pointer"
+                >
+                  Ke Baris
+                </button>
+              </form>
+            )}
+
+            {/* Rows per page */}
+            <select
+              value={rowsPerPage}
+              onChange={(e) => {
+                setRowsPerPage(Number(e.target.value));
+                setCurrentPage(1);
+              }}
+              aria-label="Jumlah baris per halaman"
+              className="px-2 py-1 text-[11px] font-semibold border border-slate-300 rounded-md bg-white text-slate-700"
+            >
+              <option value={25}>25 / hal</option>
+              <option value={50}>50 / hal</option>
+              <option value={100}>100 / hal</option>
+            </select>
+          </div>
         </div>
 
         <div className="overflow-x-auto custom-scrollbar">
@@ -453,14 +590,48 @@ Mohon konfirmasi bukti transfer jika sudah melakukan pembayaran. Terima kasih ba
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
-              {filteredOrders.length === 0 ? (
+              {visibleSlots.length === 0 ? (
                 <tr>
                   <td colSpan={19} className="py-8 text-center text-slate-400">
                     Tidak ada transaksi order yang sesuai dengan filter pencarian.
                   </td>
                 </tr>
               ) : (
-                filteredOrders.map((order, idx) => {
+                visibleSlots.map(({ rowNumber, order }) => {
+                  if (!order) {
+                    return (
+                      <tr
+                        key={`empty-slot-${rowNumber}`}
+                        onClick={handleOpenAddModal}
+                        className="hover:bg-indigo-50/60 transition-colors group cursor-pointer"
+                        title={`Klik untuk mengisi transaksi pada baris #${rowNumber}`}
+                      >
+                        <td className="py-2 px-3 text-slate-400 font-mono text-[11px] font-semibold whitespace-nowrap">
+                          {rowNumber}
+                        </td>
+                        <td colSpan={17} className="py-2 px-3 text-[11px] text-slate-400 italic">
+                          <span className="group-hover:text-indigo-600 transition-colors">
+                            Slot baris #{rowNumber} kosong — klik untuk input order baru
+                          </span>
+                        </td>
+                        <td className="py-2 px-3 text-center whitespace-nowrap sticky right-0 bg-white group-hover:bg-slate-50 shadow-l">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleOpenAddModal();
+                            }}
+                            className="inline-flex items-center gap-1 px-2 py-1 text-[10px] font-semibold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 rounded transition-colors cursor-pointer"
+                            title={`Tambah order pada baris #${rowNumber}`}
+                          >
+                            <Plus className="w-3 h-3" />
+                            <span>Isi</span>
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  }
+
                   const cleanPhone = order.customerPhone.replace(/\D/g, '');
                   return (
                     <tr
@@ -468,7 +639,7 @@ Mohon konfirmasi bukti transfer jika sudah melakukan pembayaran. Terima kasih ba
                       className="hover:bg-slate-50/80 transition-colors group"
                     >
                       <td className="py-3 px-3 text-slate-400 font-mono text-[11px]">
-                        {idx + 1}
+                        {rowNumber}
                       </td>
                       <td className="py-3 px-3 whitespace-nowrap font-medium text-slate-700">
                         {order.date}
@@ -611,6 +782,61 @@ Mohon konfirmasi bukti transfer jika sudah melakukan pembayaran. Terima kasih ba
             </tbody>
           </table>
         </div>
+
+        {/* Pagination Footer */}
+        {totalDisplayRows > 0 && (
+          <div className="px-4 sm:px-5 py-3 border-t border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
+            <span className="text-slate-600">
+              Menampilkan baris{' '}
+              <strong className="font-mono text-slate-900">{startRowIndex + 1}</strong>–
+              <strong className="font-mono text-slate-900">{endRowIndex}</strong> dari{' '}
+              <strong className="font-mono text-slate-900">{formatNumber(totalDisplayRows)}</strong>{' '}
+              baris ({filteredOrders.length} transaksi terisi)
+            </span>
+
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setCurrentPage(1)}
+                disabled={safeCurrentPage <= 1}
+                aria-label="Halaman pertama"
+                className="p-1.5 rounded-md border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              >
+                <ChevronsLeft className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                disabled={safeCurrentPage <= 1}
+                aria-label="Halaman sebelumnya"
+                className="p-1.5 rounded-md border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <span className="px-3 py-1 font-mono font-semibold text-slate-800 bg-white border border-slate-200 rounded-md">
+                {safeCurrentPage} / {totalPages}
+              </span>
+              <button
+                type="button"
+                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                disabled={safeCurrentPage >= totalPages}
+                aria-label="Halaman berikutnya"
+                className="p-1.5 rounded-md border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setCurrentPage(totalPages)}
+                disabled={safeCurrentPage >= totalPages}
+                aria-label="Halaman terakhir"
+                className="p-1.5 rounded-md border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              >
+                <ChevronsRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Modal Input / Edit Order with Auto-Calculation */}
